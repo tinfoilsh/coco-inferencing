@@ -31,12 +31,6 @@ make show-config
 ```bash
 # Generate RSA keypair for model encryption
 make gen-keys
-
-# Generate SSH keypair for secure key transfer
-make gen-ssh-key
-
-# Setup SSH access for container
-make setup-ssh-access
 ```
 
 ### 4. Encrypt and Push Model
@@ -94,8 +88,8 @@ curl -X POST "http://localhost:8000/v1/completions" \
 
 ### 8. Cleanup
 ```bash
-# Stop port forwarding
-make stop-port-forward
+# Stop port forwarding (if you started one for inference testing)
+pkill -f "kubectl port-forward encrypted-model-inference"
 
 # Clean up everything including kind cluster
 make clean
@@ -123,7 +117,7 @@ During the demo, you'll see:
 - Model download and OCI artifact creation
 - Encryption and registry push
 - Pod deployment with init container waiting
-- SSH key transfer triggering model decryption
+- Private key transfer via kubectl cp triggering model decryption
 - Layer extraction within encrypted memory
 - vLLM server startup with encrypted model
 
@@ -151,7 +145,8 @@ make kind                        # Recreate
 **Pod stuck in init:**
 ```bash
 make pod-status                  # Check init container logs
-make setup-port-forward          # Ensure SSH access
+# Transfer the private key to trigger model download
+make transfer-key-default
 ```
 
 **Inference not responding:**

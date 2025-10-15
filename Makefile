@@ -36,24 +36,6 @@ gen-keys:	## Generate crypto keypair
 	openssl genpkey -algorithm RSA -out private.pem -pkeyopt rsa_keygen_bits:4096
 	openssl rsa -pubout -in private.pem -out public.pem
 
-gen-ssh-key:	## Generate SSH keypair for container access
-	@if [ ! -f ~/.ssh/id_rsa ]; then \
-		echo "Generating SSH keypair..."; \
-		ssh-keygen -t rsa -b 4096 -C "coco-inferencing@$(shell hostname)" -f ~/.ssh/id_rsa -N ""; \
-	else \
-		echo "SSH keypair already exists at ~/.ssh/id_rsa"; \
-	fi
-
-setup-ssh-access:	## Setup SSH access by adding public key to authorized_keys
-	@echo "Adding SSH public key to ./model-downloader/authorized_keys..."
-	@if [ -f ~/.ssh/id_rsa.pub ]; then \
-		cp ~/.ssh/id_rsa.pub ./model-downloader/authorized_keys; \
-		echo "SSH public key added to ./model-downloader/authorized_keys"; \
-	else \
-		echo "SSH public key not found. Run 'make gen-ssh-key' first."; \
-		exit 1; \
-	fi
-
 encrypt:	## Encrypt the model (registry -> registry)
 	$(SKOPEO_CMD) copy --encryption-key jwe:public.pem $(SKOPEO_TLS_FLAGS) \
 		dir:staging \
@@ -121,13 +103,6 @@ pod-status:	## Show pod status and logs
 	@echo "=== Init Container Logs ==="
 	@kubectl logs encrypted-model-inference -c model-downloader --tail=20 || echo "No logs available"
 
-setup-port-forward:	## Setup port forwarding for SSH access
-	@echo "Setting up port forwarding for SSH access..."
-	@echo "Access will be available on localhost:2222"
-	@kubectl port-forward encrypted-model-inference 2222:22 &
-	@echo "Port forwarding started in background. PID: $$!"
-	@echo "To stop: kill $$!"
-
 transfer-key:	## Transfer private key via kubectl cp (requires PRIVATE_KEY_PATH variable)
 	@if [ -z "$(PRIVATE_KEY_PATH)" ]; then \
 		echo "Error: Please specify PRIVATE_KEY_PATH variable"; \
@@ -137,10 +112,6 @@ transfer-key:	## Transfer private key via kubectl cp (requires PRIVATE_KEY_PATH 
 	@echo "Transferring private key: $(PRIVATE_KEY_PATH)"
 	@kubectl cp "$(PRIVATE_KEY_PATH)" encrypted-model-inference:/shared/keys/private.key -c model-downloader
 	@echo "Private key transferred successfully!"
-
-stop-port-forward:	## Stop port forwarding processes
-	@echo "Stopping port forwarding processes..."
-	@pkill -f "kubectl port-forward encrypted-model-inference" || echo "No port forwarding processes found"
 
 run:	## Run the inferencing pod
 	envsubst < inference-pod.yaml | kubectl apply -f -
@@ -209,7 +180,7 @@ show-config:	## Show current configuration
 	@echo "  Custom image: make <target> SKOPEO_IMAGE=your-registry/skopeo:tag"
 
 # Complete workflow targets
-deploy-complete: gen-ssh-key setup-ssh-access build-push-downloader deploy-encrypted-pod	## Complete deployment workflow
+deploy-complete: build-push-downloader deploy-encrypted-pod	## Complete deployment workflow
 
 transfer-key-default:	## Transfer default private.pem key
 	@echo "Transferring default private key: private.pem"
@@ -225,7 +196,6 @@ clean:	## Clean everything up, also deleting the kind cluster
 	-rm -rf model
 	-rm -rf ramdisk
 	-rm -f kind-config.yaml
-	-make stop-port-forward
 	-make delete-pod
 	-kind delete cluster --name coco
 	-podman rm -f kind-registry

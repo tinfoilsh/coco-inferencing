@@ -8,14 +8,11 @@ spec:
   initContainers:
   - name: model-downloader
     image: localhost:5001/encrypted-model-downloader:latest
-    ports:
-    - containerPort: 22
-      name: ssh
     env:
     - name: PRIVATE_KEY_FILE
       value: "/shared/keys/private.key"
     - name: OCI_REGISTRY
-      value: "localhost:5001"
+      value: "kind-registry:5000"
     - name: MODEL_NAME
       value: "qwen/qwen3-0.6b"
     - name: MODEL_DIR
