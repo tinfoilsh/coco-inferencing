@@ -101,7 +101,7 @@ pod-status:	## Show pod status and logs
 	@kubectl get pod encrypted-model-inference -o wide || echo "Pod not found"
 	@echo ""
 	@echo "=== Init Container Logs ==="
-	@kubectl logs encrypted-model-inference -c model-downloader --tail=20 || echo "No logs available"
+	@kubectl logs encrypted-model-inference -c model-downloader || echo "No logs available"
 
 transfer-key:	## Transfer private key via kubectl cp (requires PRIVATE_KEY_PATH variable)
 	@if [ -z "$(PRIVATE_KEY_PATH)" ]; then \
