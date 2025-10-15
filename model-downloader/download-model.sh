@@ -27,16 +27,8 @@ mkdir -p "$MODEL_DIR"
 mkdir -p "$DECRYPTED_DIR"
 mkdir -p "$(dirname "$PRIVATE_KEY_FILE")"
 
-# Start SSH daemon for SCP access
-echo "Starting SSH daemon for private key transfer..."
-/usr/sbin/sshd -D &
-SSH_PID=$!
-
-# Get pod IP for SCP instructions
-POD_IP=$(hostname -I | awk '{print $1}')
-echo "SSH server started. You can now SCP the private key file:"
-echo "  scp your-private-key.pem root@${POD_IP}:${PRIVATE_KEY_FILE}"
-echo "  (Use kubectl port-forward if needed: kubectl port-forward encrypted-model-inference 2222:22)"
+echo "Waiting for private key transfer via kubectl cp..."
+echo "Use: kubectl cp <private-key> encrypted-model-inference:/shared/keys/private.key -c model-downloader"
 
 # Step 1: Wait for private key file to appear
 echo "Step 1: Waiting for private key file to appear..."
@@ -119,9 +111,4 @@ df -h "$MODEL_DIR"
 
 echo "=== ENCRYPTED MODEL VERIFICATION COMPLETE ==="
 echo "Model successfully decrypted and extracted to TEE ramdisk!"
-
-# Stop SSH daemon
-echo "Stopping SSH daemon..."
-kill $SSH_PID 2>/dev/null || true
-
 echo "Init container completed successfully!"

@@ -1,6 +1,6 @@
 FROM registry.redhat.io/ubi9/ubi:latest
 
-# Install required packages including SSH server
+# Install required packages
 RUN dnf update -y && \
     dnf install -y \
     jq \
@@ -11,7 +11,6 @@ RUN dnf update -y && \
     golang \
     gpgme-devel \
     device-mapper-devel \
-    openssh-server \
     hostname \
     containers-common \
     && dnf clean all
@@ -24,22 +23,9 @@ RUN git clone -b dev https://github.com/font/skopeo.git /tmp/skopeo && \
     chmod +x /usr/local/bin/skopeo && \
     rm -rf /tmp/skopeo
 
-# Configure SSH
-RUN ssh-keygen -A && \
-    mkdir -p /root/.ssh && \
-    chmod 700 /root/.ssh
-
-# Copy SSH configuration and authorized keys
-COPY sshd_config /etc/ssh/sshd_config
-COPY authorized_keys /root/.ssh/authorized_keys
-RUN chmod 600 /root/.ssh/authorized_keys
-
 # Copy the download script
 COPY download-model.sh /usr/local/bin/download-model.sh
 RUN chmod +x /usr/local/bin/download-model.sh
-
-# Expose SSH port
-EXPOSE 22
 
 # Set the entrypoint to the download script
 ENTRYPOINT ["/usr/local/bin/download-model.sh"]
