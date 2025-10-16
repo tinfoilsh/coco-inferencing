@@ -8,6 +8,7 @@ spec:
   initContainers:
   - name: model-downloader
     image: localhost:5001/encrypted-model-downloader:latest
+    imagePullPolicy: Always
     env:
     - name: PRIVATE_KEY_FILE
       value: "/shared/keys/private.key"
@@ -32,6 +33,7 @@ spec:
   containers:
   - name: vllm-server
     image: quay.io/donhunte/vllm-cpu:latest
+    imagePullPolicy: Always
     args:
     - serve
     - --model=/shared/ramdisk/model
